@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Cli;
+
+use App\Cli\StoragePaths;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\TemporaryDirectory;
+
+final class StoragePathsTest extends TestCase
+{
+    private TemporaryDirectory $directory;
+
+    protected function setUp(): void
+    {
+        $this->directory = new TemporaryDirectory();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->directory->remove();
+    }
+
+    #[DoesNotPerformAssertions]
+    public function testAcceptsDifferentFilesWhetherOrNotTheyExist(): void
+    {
+        StoragePaths::assertSeparate($this->directory->file('out.txt'), $this->directory->file('data.db'));
+
+        touch($this->directory->file('out.txt'));
+        touch($this->directory->file('data.db'));
+
+        StoragePaths::assertSeparate($this->directory->file('out.txt'), $this->directory->file('data.db'));
+    }
+
+    #[TestWith(['data.db'])]
+    #[TestWith(['./data.db'])]
+    #[TestWith(['data.db-journal'])]
+    public function testRejectsSameFileThatDoesNotExistYet(string $output): void
+    {
+        $this->assertRejected($this->directory->file($output), $this->directory->file('data.db'));
+    }
+
+    public function testRejectsSymbolicLinkToDatabase(): void
+    {
+        touch($this->directory->file('data.db'));
+        symlink($this->directory->file('data.db'), $this->directory->file('link'));
+
+        $this->assertRejected($this->directory->file('link'), $this->directory->file('data.db'));
+    }
+
+    public function testRejectsRelativeSymbolicLinkToMissingDatabase(): void
+    {
+        symlink('data.db', $this->directory->file('link'));
+
+        $this->assertRejected($this->directory->file('link'), $this->directory->file('data.db'));
+    }
+
+    public function testRejectsPathThroughLinkedDirectory(): void
+    {
+        symlink($this->directory->path, $this->directory->file('alias'));
+
+        $this->assertRejected($this->directory->file('alias/data.db'), $this->directory->file('data.db'));
+    }
+
+    public function testRejectsHardLinkToDatabase(): void
+    {
+        touch($this->directory->file('data.db'));
+        link($this->directory->file('data.db'), $this->directory->file('hard'));
+
+        $this->assertRejected($this->directory->file('hard'), $this->directory->file('data.db'));
+    }
+
+    #[TestWith(['out.txt', 'file:data.db'])]
+    #[TestWith(['file:///tmp/data.db', 'data.db'])]
+    public function testRejectsUri(string $output, string $database): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('not a URI');
+
+        StoragePaths::assertSeparate($output, $database);
+    }
+
+    private function assertRejected(string $output, string $database): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('must not refer to the same file');
+
+        StoragePaths::assertSeparate($output, $database);
+    }
+}

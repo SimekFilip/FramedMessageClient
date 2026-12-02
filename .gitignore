@@ -1,0 +1,19 @@
+# Composer dependencies
+/vendor/
+
+# Runtime data
+/var/*
+!/var/.gitkeep
+
+# Tool caches and reports
+/.phpunit.cache/
+/coverage/
+
+# IDE and operating system files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env

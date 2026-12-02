@@ -1,0 +1,28 @@
+x-app: &app
+  build: .
+  image: framed-message-client-server:local
+  # Run as the host user so files created in bind mounts are not owned by root.
+  user: "${DOCKER_UID:-1000}:${DOCKER_GID:-1000}"
+
+services:
+  server:
+    <<: *app
+    command: ["php", "bin/server.php", "--host=0.0.0.0"]
+    init: true
+    volumes:
+      - ./var:/app/var
+
+  client:
+    <<: *app
+    entrypoint: ["php", "bin/client.php", "--host=server"]
+    profiles: [tools]
+    volumes:
+      - ./samples:/app/samples:ro
+
+  dev:
+    <<: *app
+    profiles: [tools]
+    environment:
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - .:/app

@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Tests and static analysis (native PHP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, pcntl
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --no-progress
+      - run: composer check
+
+  docker:
+    name: Docker smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DOCKER_UID=$(id -u)" >> "$GITHUB_ENV" && echo "DOCKER_GID=$(id -g)" >> "$GITHUB_ENV"
+      - run: docker compose build
+      - run: docker compose up -d server
+      - run: timeout 30 sh -c 'until docker compose logs server | grep -q "Server listening"; do sleep 1; done'
+      - run: docker compose run --rm client --input=samples/sample-input-hr.bin
+      - run: timeout 30 sh -c 'until docker compose logs server | grep -q "Connection closed"; do sleep 1; done'
+      - run: diff tests/Fixtures/expected-output-hr.txt var/transactions.txt
+      - run: docker compose down
