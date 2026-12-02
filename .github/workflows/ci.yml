@@ -39,3 +39,6 @@ jobs:
       - run: timeout 30 sh -c 'until docker compose logs server | grep -q "Connection closed"; do sleep 1; done'
       - run: diff tests/Fixtures/expected-output-hr.txt var/transactions.txt
       - run: docker compose down
+      - name: Show server logs
+        if: failure()
+        run: docker compose logs --no-color server
