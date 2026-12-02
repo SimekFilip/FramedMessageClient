@@ -62,10 +62,7 @@ docker compose down
 To send your own file, put it into `samples/`, which is mounted into the client container.
 The server port is reachable only from the Compose network.
 
-Locally, these steps have been run only with the legacy `docker-compose` **1.29.2**, by using that
-command name instead of `docker compose`. Other legacy versions are untested. With 1.29.2, run
-`docker-compose down` before `up` after rebuilding the image, as recreating a container can fail on
-newer Docker Engines.
+These steps have been verified with Docker Compose **v5.8.1** and Docker Engine **29.8.0**.
 
 ## Quick start with native PHP
 
@@ -202,8 +199,7 @@ server and client processes on a free local port and use temporary files.
 
 ```text
 bin/          entry points: client, server, database listing
-src/          application code (Cli, Client, Server, Protocol, IO, Encoding,
-              Transaction, Persistence, Logging)
+src/          application code (Cli, Client, Server, Protocol, IO, Encoding, Transaction, Persistence, Logging)
 database/     schema.sql, the database definition
 samples/      sample input files
 tests/        unit and integration tests

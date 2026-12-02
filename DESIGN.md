@@ -49,7 +49,7 @@ The assignment leaves these open.
 | `END`, `KRAJ`          | Control messages: written to the file, not stored, connection stays open. Only these exact words; other non-transactions are reported as invalid |
 | Type and ID            | Non-empty Unicode letters and decimal digits, so Croatian IDs pass    |
 | Amount                 | Optional sign, digits, optional `.` and digits. No exponent, comma, `NaN` |
-| Currency               | Three uppercase ASCII letters or three digits (ISO 4217 alphabetic or numeric form). The code list is not checked; the samples use the retired `HRK` |
+| Currency               | Three uppercase ASCII letters or three digits (ISO 4217 alphabetic or numeric form). |
 | Unstated business rules| Negative amounts and duplicate IDs are allowed                        |
 | Line breaks in payload | Rejected, because they would break "one message per line"             |
 | Output                 | Appended, LF line endings                                             |
@@ -94,9 +94,3 @@ Unit tests cover boundary lengths, truncation, fragmented and partial I/O (with 
 wrapper, because TCP fragmentation cannot be forced), encoding at byte level, validation and
 persistence failures. Integration tests run the real processes over TCP, including both samples,
 recovery after errors, timeouts and shutdown.
-
-## Possible production enhancements
-
-Application-level acknowledgements with idempotent redelivery, a per-frame deadline, concurrent
-connections with defined ordering, a database as the source of truth for the output file, TLS and
-authentication.
