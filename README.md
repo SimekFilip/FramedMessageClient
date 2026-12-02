@@ -18,7 +18,8 @@ are written to the output file but not to the database.
 
 ## Requirements
 
-Either **Docker** with Docker Compose, or **PHP 8.5** (`mbstring`, `pdo_sqlite`) with Composer.
+Either **Docker** with Docker Compose (the image uses PHP 8.5), or **PHP 8.4.1+ or 8.5** (`mbstring`,
+`pdo_sqlite`) with Composer.
 The `pcntl` extension is optional and enables graceful shutdown. There are no third-party runtime
 packages.
 

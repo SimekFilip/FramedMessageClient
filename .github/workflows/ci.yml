@@ -9,13 +9,17 @@ permissions:
 
 jobs:
   native:
-    name: Tests and static analysis (native PHP)
+    name: Tests and static analysis (PHP ${{ matrix.php-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.4', '8.5']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.5'
+          php-version: ${{ matrix.php-version }}
           extensions: mbstring, pdo_sqlite, pcntl
           coverage: none
       - run: composer validate --strict

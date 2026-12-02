@@ -6,6 +6,7 @@ namespace Tests\Unit\Cli;
 
 use App\Cli\StoragePaths;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -57,6 +58,31 @@ final class StoragePathsTest extends TestCase
         symlink('data.db', $this->directory->file('link'));
 
         $this->assertRejected($this->directory->file('link'), $this->directory->file('data.db'));
+    }
+
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function sideFilesOfLinkedDatabase(): iterable
+    {
+        foreach (['existing' => true, 'missing' => false] as $state => $exists) {
+            foreach (['-journal', '-wal', '-shm'] as $suffix) {
+                yield "$state target, real.db$suffix" => [$exists, 'real.db' . $suffix];
+                yield "$state target, alias.db$suffix" => [$exists, 'alias.db' . $suffix];
+            }
+        }
+    }
+
+    #[DataProvider('sideFilesOfLinkedDatabase')]
+    public function testRejectsSideFileOfLinkedDatabase(bool $targetExists, string $output): void
+    {
+        if ($targetExists) {
+            touch($this->directory->file('real.db'));
+        }
+
+        symlink('real.db', $this->directory->file('alias.db'));
+
+        $this->assertRejected($this->directory->file($output), $this->directory->file('alias.db'));
     }
 
     public function testRejectsPathThroughLinkedDirectory(): void

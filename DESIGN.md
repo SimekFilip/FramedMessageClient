@@ -26,8 +26,8 @@ PHP's native stream and encoding APIs satisfy the protocol requirements while al
 leverage my professional experience with the language. Both applications are implemented as
 standalone CLI processes, without a web framework.
 
-The code uses PHP 8.5 with native stream sockets, `mbstring` and PDO SQLite. SQLite needs no
-database server. PHPUnit and PHPStan are development dependencies only. Docker is a convenience;
+The code runs on PHP 8.4.1+ and 8.5 and uses native stream sockets, `mbstring` and PDO SQLite.
+SQLite needs no database server. PHPUnit and PHPStan are development dependencies only. Docker is a convenience;
 the code does not depend on it.
 
 ## Protocol handling

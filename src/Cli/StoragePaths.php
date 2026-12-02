@@ -31,17 +31,21 @@ final class StoragePaths
             }
         }
 
-        foreach (self::DATABASE_SUFFIXES as $suffix) {
-            if (self::isSameFile($outputPath, $databasePath . $suffix)) {
-                throw new InvalidArgumentException('Options --output and --db must not refer to the same file');
+        clearstatcache(true);
+
+        // SQLite names its side files after the target of a linked database. The supplied
+        // name is checked as well, to stay on the safe side.
+        foreach ([$databasePath, self::resolve($databasePath)] as $database) {
+            foreach (self::DATABASE_SUFFIXES as $suffix) {
+                if (self::isSameFile($outputPath, $database . $suffix)) {
+                    throw new InvalidArgumentException('Options --output and --db must not refer to the same file');
+                }
             }
         }
     }
 
     private static function isSameFile(string $first, string $second): bool
     {
-        clearstatcache(true);
-
         // Existing files are compared by identity, which also covers symbolic and hard links.
         if (file_exists($first) && file_exists($second)) {
             $a = stat($first);
