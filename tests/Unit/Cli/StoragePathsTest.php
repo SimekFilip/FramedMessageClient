@@ -110,6 +110,14 @@ final class StoragePathsTest extends TestCase
         StoragePaths::assertSeparate($output, $database);
     }
 
+    public function testRejectsInMemoryDatabase(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('would not persist');
+
+        StoragePaths::assertSeparate($this->directory->file('out.txt'), ':memory:');
+    }
+
     private function assertRejected(string $output, string $database): void
     {
         $this->expectException(InvalidArgumentException::class);

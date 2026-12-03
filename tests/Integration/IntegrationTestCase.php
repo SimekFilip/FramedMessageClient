@@ -7,6 +7,7 @@ namespace Tests\Integration;
 use App\Persistence\TransactionRepository;
 use App\Transaction\Transaction;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Tests\Support\PhpProcess;
 use Tests\Support\TemporaryDirectory;
 
@@ -36,11 +37,22 @@ abstract class IntegrationTestCase extends TestCase
 
     protected function tearDown(): void
     {
+        $failure = null;
+
+        // One process that cannot be stopped must not leave the others or the files behind.
         foreach ($this->processes as $process) {
-            $process->kill();
+            try {
+                $process->kill();
+            } catch (RuntimeException $exception) {
+                $failure ??= $exception;
+            }
         }
 
         $this->directory->remove();
+
+        if ($failure !== null) {
+            throw $failure;
+        }
     }
 
     /**

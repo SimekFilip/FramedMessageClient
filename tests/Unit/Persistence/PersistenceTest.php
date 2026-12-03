@@ -39,6 +39,14 @@ final class PersistenceTest extends TestCase
         self::assertEquals([$transaction, $transaction], TransactionRepository::open($path, self::SCHEMA)->findAll());
     }
 
+    public function testKeepsLeadingZerosOfNumericCurrencyCode(): void
+    {
+        $repository = TransactionRepository::open($this->directory->file('test.db'), self::SCHEMA);
+        $repository->insert(new Transaction('PAYMENT', '1', '1.00', '008'));
+
+        self::assertSame('008', $repository->findAll()[0]->currency);
+    }
+
     public function testReportsUnusableDatabase(): void
     {
         $this->expectException(PersistenceException::class);

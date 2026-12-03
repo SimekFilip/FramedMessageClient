@@ -44,7 +44,8 @@ final class PhpProcess
     }
 
     /**
-     * Waits until the log contains at least $count matches of $pattern.
+     * Waits until the log contains at least $count matches of $pattern. Fails as soon
+     * as the process has exited without logging them.
      *
      * @return list<string> first capture group (or whole match) of each match
      */
@@ -53,8 +54,20 @@ final class PhpProcess
         $deadline = microtime(true) + self::TIMEOUT;
 
         do {
+            // Checked before reading, so that the log of an exited process is complete.
+            $exited = $this->hasExited();
+
             if (preg_match_all($pattern, $this->log(), $matches) >= $count) {
                 return $matches[1] ?? $matches[0];
+            }
+
+            if ($exited) {
+                throw new RuntimeException(sprintf(
+                    "Process exited with code %d while waiting for %s. Log:\n%s",
+                    $this->exitCode,
+                    $pattern,
+                    $this->log(),
+                ));
             }
 
             usleep(10_000);
@@ -67,20 +80,15 @@ final class PhpProcess
     {
         $deadline = microtime(true) + self::TIMEOUT;
 
-        while ($this->exitCode === null) {
-            $status = proc_get_status($this->process);
-
-            if (!$status['running']) {
-                $this->exitCode = $status['exitcode'];
-                proc_close($this->process);
-            } elseif (microtime(true) > $deadline) {
+        while (!$this->hasExited()) {
+            if (microtime(true) > $deadline) {
                 throw new RuntimeException("Process did not exit. Log:\n" . $this->log());
-            } else {
-                usleep(10_000);
             }
+
+            usleep(10_000);
         }
 
-        return $this->exitCode;
+        return (int) $this->exitCode;
     }
 
     /**
@@ -99,5 +107,22 @@ final class PhpProcess
             $this->signal(9);
             $this->waitForExit();
         }
+    }
+
+    /**
+     * Records the exit code and releases the handle once the process has ended.
+     */
+    private function hasExited(): bool
+    {
+        if ($this->exitCode === null) {
+            $status = proc_get_status($this->process);
+
+            if (!$status['running']) {
+                $this->exitCode = $status['exitcode'];
+                proc_close($this->process);
+            }
+        }
+
+        return $this->exitCode !== null;
     }
 }

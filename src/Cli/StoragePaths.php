@@ -31,6 +31,11 @@ final class StoragePaths
             }
         }
 
+        // SQLite would accept this and lose every transaction when the process ends.
+        if ($databasePath === ':memory:') {
+            throw new InvalidArgumentException('Option --db must be a file; ":memory:" would not persist anything');
+        }
+
         clearstatcache(true);
 
         // SQLite names its side files after the target of a linked database. The supplied

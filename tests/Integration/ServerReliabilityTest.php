@@ -25,6 +25,15 @@ final class ServerReliabilityTest extends IntegrationTestCase
         self::assertSame("PAYMENT|1|1.00|EUR\nEND\n", $this->outputFile());
     }
 
+    public function testKeepsProcessingAfterControlMessage(): void
+    {
+        $this->send($this->frame('END') . $this->frame('PAYMENT|1|1.00|EUR'));
+        $this->awaitClosedConnections();
+
+        self::assertSame("END\nPAYMENT|1|1.00|EUR\n", $this->outputFile());
+        self::assertSame([['PAYMENT', '1', '1.00', 'EUR']], $this->storedTransactions());
+    }
+
     public function testRejectsInvalidFrameAndServesNextClient(): void
     {
         $this->send($this->frame('PAYMENT|1|1.00|EUR') . "\x00\x00" . $this->frame('REFUND|2|2.00|EUR'));
@@ -96,6 +105,21 @@ final class ServerReliabilityTest extends IntegrationTestCase
         $this->server->signal($signal);
 
         self::assertSame(0, $this->server->waitForExit(), $this->server->log());
+        self::assertStringContainsString('Server stopped', $this->server->log());
+    }
+
+    #[RequiresPhpExtension('pcntl')]
+    public function testStopsCleanlyWhileClientIsStalled(): void
+    {
+        $stalled = $this->connect();
+        // One complete frame, then part of the next one, with the connection left open.
+        fwrite($stalled, $this->frame('END') . "\x00\x09END");
+        $this->server->waitForLog('/Client connected/');
+
+        $this->server->signal(SIGTERM);
+
+        self::assertSame(0, $this->server->waitForExit(), $this->server->log());
+        fclose($stalled);
         self::assertStringContainsString('Server stopped', $this->server->log());
     }
 }

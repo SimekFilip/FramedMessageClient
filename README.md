@@ -141,7 +141,8 @@ Options use the form `--name=value`. Each script also accepts `--help` (except
 | `--db`         | `var/transactions.db` | SQLite database; created if missing           |
 | `--io-timeout` | `30`                  | Seconds a connected client may stay silent    |
 
-`--output` and `--db` must be plain file paths (not URIs) that refer to different files.
+`--output` and `--db` must be plain file paths (not URIs) that refer to different files. The
+in-memory database `:memory:` is rejected, as it would not persist anything.
 
 Exit codes: `0` stopped by `SIGINT`/`SIGTERM`, `1` startup or listening failure, `2` invalid arguments.
 
